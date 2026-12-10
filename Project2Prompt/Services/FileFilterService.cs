@@ -11,8 +11,8 @@ public sealed class FileFilterService : IFileFilterService
         "**/bin/**", "**/obj/**", "**/.git/**", "**/.vs/**", "**/.idea/**", "**/node_modules/**",
         "**/packages/**", "**/dist/**", "**/build/**", "**/publish/**", "**/TestResults/**",
         "**/__pycache__/**", "**/.pytest_cache/**", "**/.mypy_cache/**", "**/.ruff_cache/**",
-        "**/.venv/**", "**/venv/**", "**/env/**", "**/*.g.cs", "**/*.g.i.cs", "**/*.Designer.cs",
-        "**/*.Designer.vb", "**/*.g.vb", "**/*.g.i.vb", "**/*.user", "**/*.suo",
+        "**/.venv/**", "**/venv/**", "**/env/**", "**/*.g.cs", "**/*.g.i.cs",
+        "**/*.g.vb", "**/*.g.i.vb", "**/*.user", "**/*.suo",
         "**/target/**", "**/.gradle/**", "**/out/**", "**/vendor/**", "**/x64/**", "**/ARM64/**",
         "**/Debug/**", "**/Release/**", "**/cmake-build-*/**",
     ];

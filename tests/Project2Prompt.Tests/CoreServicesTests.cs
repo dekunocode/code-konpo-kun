@@ -245,6 +245,58 @@ public sealed class CoreServicesTests
         }
     }
 
+    [Fact]
+    public void FileFilterService_AllowsWinFormsDesignerFiles_ByDefault_AndRespectsAdditionalExcludes()
+    {
+        var filter = new FileFilterService();
+        var defaultSettings = new AppSettings();
+
+        Assert.False(filter.IsExcluded("Form1.Designer.cs", defaultSettings));
+        Assert.False(filter.IsExcluded("Forms/Form1.Designer.cs", defaultSettings));
+        Assert.False(filter.IsExcluded("Form1.designer.cs", defaultSettings));
+        Assert.False(filter.IsExcluded("Form1.Designer.vb", defaultSettings));
+        Assert.False(filter.IsExcluded("Forms/Form1.Designer.vb", defaultSettings));
+
+        Assert.True(filter.IsExcluded("MainWindow.g.cs", defaultSettings));
+        Assert.True(filter.IsExcluded("MainWindow.g.i.cs", defaultSettings));
+        Assert.True(filter.IsExcluded("MainWindow.g.vb", defaultSettings));
+        Assert.True(filter.IsExcluded("MainWindow.g.i.vb", defaultSettings));
+
+        var customSettings = new AppSettings { AdditionalExcludes = ["**/*.Designer.cs"] };
+        Assert.True(filter.IsExcluded("Form1.Designer.cs", customSettings));
+    }
+
+    [Fact]
+    public async Task ProjectScanner_IncludesWinFormsDesignerFiles_ForCSharpAndVisualBasic()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"Project2PromptTests-WinForms-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(root, "Forms"));
+        Directory.CreateDirectory(Path.Combine(root, "obj", "Debug"));
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(root, "WinFormsApp.csproj"), "<Project/>");
+            await File.WriteAllTextAsync(Path.Combine(root, "WinFormsVbApp.vbproj"), "<Project/>");
+            await File.WriteAllTextAsync(Path.Combine(root, "Forms", "Form1.cs"), "partial class Form1 { }");
+            await File.WriteAllTextAsync(Path.Combine(root, "Forms", "Form1.Designer.cs"), "partial class Form1 { void InitializeComponent() {} }");
+            await File.WriteAllTextAsync(Path.Combine(root, "Forms", "Form2.vb"), "Partial Class Form2\nEnd Class");
+            await File.WriteAllTextAsync(Path.Combine(root, "Forms", "Form2.Designer.vb"), "Partial Class Form2\n    Sub InitializeComponent()\n    End Sub\nEnd Class");
+            await File.WriteAllTextAsync(Path.Combine(root, "obj", "Debug", "Form1.g.cs"), "class Generated { }");
+
+            var scanner = new ProjectScanner(CreateCatalog(), new FileFilterService(), new SecretScanner());
+            var result = await scanner.ScanAsync([root], new AppSettings(), null, CancellationToken.None);
+
+            Assert.Contains(result.Files, file => file.RelativePath == "Forms/Form1.cs");
+            Assert.Contains(result.Files, file => file.RelativePath == "Forms/Form1.Designer.cs" && file.Content.Contains("InitializeComponent", StringComparison.Ordinal));
+            Assert.Contains(result.Files, file => file.RelativePath == "Forms/Form2.vb");
+            Assert.Contains(result.Files, file => file.RelativePath == "Forms/Form2.Designer.vb" && file.Content.Contains("InitializeComponent", StringComparison.Ordinal));
+            Assert.DoesNotContain(result.Files, file => file.RelativePath.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
     [Theory]
     [InlineData("Project1.vbp")]
     [InlineData("Group/Group1.vbg")]
